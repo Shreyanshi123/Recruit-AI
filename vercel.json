@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo 'Skipping install — using prebuilt frontend/dist'",
+  "buildCommand": "echo 'Skipping build — using prebuilt frontend/dist'",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://YOUR-RENDER-APP.onrender.com/api/$1"
+    },
+    {
+      "source": "/hire",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/a/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

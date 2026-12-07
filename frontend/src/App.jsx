@@ -1,6 +1,7 @@
+import React, { useEffect, useRef, useState } from 'react';
+
 // RecruitAI — High-Craft SaaS UI (Linear / Stripe / LeetCode Split-Screen IDE Architecture)
 const h = React.createElement;
-const { useState, useEffect, useRef } = React;
 
 if (window.pdfjsLib) {
   window.pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -2496,11 +2497,9 @@ function App() {
 
   useEffect(() => {
     const rootEl = document.documentElement;
-    if (theme === 'dark') {
-      rootEl.classList.add('dark');
-    } else {
-      rootEl.classList.remove('dark');
-    }
+    rootEl.classList.toggle('dark', theme === 'dark');
+    rootEl.dataset.theme = theme;
+    document.body.style.colorScheme = theme;
     localStorage.setItem('recruitai_theme_v2', theme);
   }, [theme]);
 
@@ -5295,5 +5294,4 @@ function App() {
   );
 }
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(h(App));
+export default App;
