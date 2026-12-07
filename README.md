@@ -1,49 +1,208 @@
-# RecruitAI — Agentic AI Technical Screening, Proctored IDE & B2B Assessment Integrity Platform
+# RecruitAI
 
-**RecruitAI** is a full-stack **Agentic AI Technical Assessment & Screening Platform** built for engineering teams and candidates. Unlike a raw chat LLM (`ChatGPT` / `Claude` / `Gemini`) that guesses whether code works, leaks answers, or drifts in scoring across runs, RecruitAI provides the **execution, verification, anti-cheating, and compliance infrastructure** required for real technical hiring decisions:
+RecruitAI is an AI-powered technical hiring platform for evaluating software engineering candidates in a secure, structured, and auditable way.
 
-1. **Server-Side Hidden Unit Tests (`backend/services/assessment_service.py`)**: Candidates taking a proctored assessment (`/a/{public_token}`) only see **1 visible sample assertion** in the browser. Full grading executes against server-side hidden unit tests inside an isolated Python `subprocess` (`python -I` with scrubbed environment variables and a 3-second wall-clock timeout), preventing hardcoded answers or client-side tampering.
-2. **AST Structural Code Plagiarism Detector (`ai_engine/integrity/similarity.py`)**: Parses candidate Python submissions into Abstract Syntax Trees (`ast`), strips comments/docstrings, normalizes all user-defined variable and parameter identifiers (`v0, v1, v2...`), and computes pairwise structural similarity across candidates to flag copied solutions even when variables and comments are renamed.
-3. **Browser Proctoring & Server-Enforced Deadlines (`backend/api/routes_assessments.py`)**: Tracks clipboard paste volume (`chars` and `lines`), tab switches (`visibilitychange`), and window blur events, combining them with AST plagiarism flags into a per-candidate **Integrity Risk Rating (`low` / `medium` / `high`)**.
-4. **Multi-Tenant Workspace Isolation & Append-Only Audit Log (`backend/repositories/assessment_repository.py`)**: Every recruiter workspace is authenticated via a SHA-256 hashed `X-Org-Key` header (`orgs` table). Recruiter decisions (`advance`, `hold`, `reject`) are recorded in an append-only `audit_log` table.
-5. **5-Node LangGraph Committee & Hybrid Rubric RAG (`ai_engine/workflows/committee_graph.py`)**:
-   - **Node 1 (`guardrail_shield`)**: Prompt-injection classifier (`"ignore previous instructions"`, `"score 10/10"`, `<system>` spoofing), Presidio-style PII redaction (`EMAIL`, `PHONE`, `SSN`, `API_KEY`), and XML delimiter isolation.
-   - **Node 2 (`hybrid_rubric_rag`)**: Okapi BM25 lexical search + ChromaDB dense vector embeddings fused via Reciprocal Rank Fusion (`RRF`).
-   - **Node 3 (`sandbox_harness`)**: Static `ast` complexity & security policy (`os`, `subprocess`, `socket`, `eval` blocked) + isolated test execution.
-   - **Node 4 (`silent_judge`)**: Deterministic (`temperature=0.0`) 4-criterion grading (`Functional Assertions /4`, `AST Complexity /3`, `Boundary Guardrails /2`, `Architectural Clarity /1`).
-   - **Node 5 (`conditional_edge_router`)**: Pure-Python deterministic state router (`HINT_AND_RETRY`, `ADVANCE_ROUND`, `ESCALATE_SYSTEM_DESIGN`).
-6. **CI Golden Regression & EU AI Act Bias Gate (`ai_engine/evals/run_evals.py`)**: Automated test gate verifying 100% Judge scoring accuracy, 100% prompt-injection blocking, 100% PII scrubbing, and **0.0% counterfactual demographic bias variance** across candidate name/pronoun swaps.
+It combines:
+- a FastAPI backend for interviews, assessments, analytics, authentication, and sandbox execution
+- a React + TypeScript frontend for recruiter and candidate experiences
+- an AI evaluation pipeline under `ai_engine/` for rubric retrieval, guardrails, scoring, and integrity checks
+- SQLite-backed persistence for sessions, assessments, and telemetry
+- Docker support for local deployment and production-style packaging
 
----
+## Overview
 
-## Why Engineering Teams Use RecruitAI Instead of a Raw Chat LLM
+RecruitAI is designed to help engineering teams move beyond generic chat-based LLMs and run structured technical evaluation workflows. The platform supports:
+- resume and job description gap analysis
+- interview and question generation
+- candidate coding tasks and live evaluation
+- security and integrity checks for candidate submissions
+- recruiter-facing assessment creation and candidate review
+- analytics and audit trails for hiring decisions
 
-| Capability | Raw Chat LLM (ChatGPT / Claude / Gemini) | RecruitAI Platform |
-| :--- | :--- | :--- |
-| **Code Verification** | Guesses whether code works by reading text | Executes code in an isolated `python -I` sandbox against hidden unit assertions |
-| **Test Secrecy** | All prompts & tests are visible in the chat window | Full `test_code` and `reference_solution` stay strictly on the server |
-| **Plagiarism Detection** | Cannot compare across applicants | Canonicalizes Python ASTs (`v0, v1...`) to catch renamed-variable copies (`>=92%` match) |
-| **Proctoring & Deadlines** | No timer or clipboard telemetry | Server-enforced deadline + live paste character count & tab-switch logging |
-| **Scoring Consistency** | Non-deterministic (6/10 on run 1, 9/10 on run 2) | Fixed 4-criterion rubric + deterministic AST analyzer + 5-case CI regression gate |
-| **Compliance & Auditability** | No tenant isolation or compliance trail | SHA-256 `X-Org-Key` multi-tenancy, append-only `audit_log`, and 0.0% demographic bias gate |
+## Architecture
 
----
+### Backend
+The backend is built with FastAPI and lives in `backend/`.
 
-## Quick Start
+Key components:
+- `backend/api/` — auth, interviews, assessments, analytics, and sandbox routes
+- `backend/core/` — shared configuration and app settings
+- `backend/repositories/` — data access and SQLite repository logic
+- `backend/services/` — service layer logic
+- `backend/main.py` — application startup and static asset serving
+
+### AI engine
+The AI evaluation stack is organized under `ai_engine/` and includes:
+- guardrails and prompt defense
+- rubric retrieval and scoring workflows
+- sandbox analysis and execution logic
+- integrity checks and validation flows
+
+### Frontend
+The frontend is a Vite + React + TypeScript app under `frontend/` and provides the recruiter and candidate UI.
+
+### Tests
+The repository includes automated validation under `tests/` covering:
+- assessment workflows
+- enterprise pipeline checks
+- guardrails and scoring behavior
+- code-analysis and security expectations
+
+## Repository structure
+
+```text
+Recruit-AI/
+├── ai_engine/
+│   ├── evals/
+│   ├── guardrails/
+│   ├── rag/
+│   ├── sandbox/
+│   ├── workflows/
+│   └── integrity/
+├── backend/
+│   ├── api/
+│   ├── core/
+│   ├── repositories/
+│   ├── services/
+│   ├── __init__.py
+│   ├── database.py
+│   ├── main.py
+│   ├── schemas.py
+│   └── ...
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── tailwind.config.js
+│   ├── tsconfig.json
+│   └── index.html
+├── tests/
+│   ├── test_assessments.py
+│   └── test_enterprise_pipeline.py
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+├── fine_tuning_dataset.jsonl
+├── hireroom_ledger.db
+├── README.md
+├── .gitignore
+└── ...
+```
+
+## Tech stack
+
+### Backend
+- Python
+- FastAPI
+- Uvicorn
+- SQLite
+- LangGraph
+- ChromaDB
+- Pydantic
+- Google GenAI
+
+### Frontend
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Lucide React
+
+## Prerequisites
+
+Before running the project, make sure you have:
+
+- Python 3.11+
+- Node.js 18+
+- npm
+- Docker (optional, for containerized deployment)
+
+## Local development setup
+
+### 1. Clone the repository
 
 ```bash
-# 1. Install dependencies
+git clone https://github.com/Shreyanshi123/Recruit-AI.git
+cd Recruit-AI
+```
+
+### 2. Create a virtual environment and install Python dependencies
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+```
 
-# 2. Run the Enterprise Pipeline, B2B Assessment Flow & Golden CI Eval Gate
-python tests/test_enterprise_pipeline.py
-python tests/test_assessments.py
-python ai_engine/evals/run_evals.py
+### 3. Configure environment variables
 
-# 3. Launch the Full-Stack Server
+Create a `.env` file in the project root:
+
+```env
+ENVIRONMENT=development
+GEMINI_API_KEY=your_google_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+### 4. Start the backend
+
+```bash
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Open **`http://127.0.0.1:8000`** in your browser:
-- **Steps `01`–`04`**: Candidate Resume vs. JD Gap Analysis, Role-Specific Skill Matrix, Split-Screen Monaco VS Code IDE Studio, and Executive Scorecard.
-- **Step `05` (`B2B Recruiter & Integrity` / `/hire`)**: Create timed assessments from a JD, generate shareable candidate links (`/a/{token}`), run the **1-Click 3-Candidate Cohort & AST Plagiarism Demo**, inspect candidate code & proctoring logs, record audited hiring decisions, and run the live **CI Golden Eval & Bias Gate**.
+The API will be available at:
+- http://localhost:8000
+- Swagger docs: http://localhost:8000/docs
+
+### 5. Start the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend runs at:
+- http://localhost:5173
+
+## Main application routes
+
+- `/` — app entry or status page
+- `/hire` — recruiter console
+- `/a/{public_token}` — candidate assessment page
+- `/docs` — FastAPI OpenAPI documentation
+
+## Docker deployment
+
+Build and run the app with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+This uses the included `Dockerfile` and exposes the application on port `8000`.
+
+## Testing
+
+Run the automated integration and evaluation suite:
+
+```bash
+pytest tests/test_enterprise_pipeline.py
+```
+
+Run assessment-focused checks:
+
+```bash
+python tests/test_assessments.py
+```
+
+## Notes
+
+- The backend initializes SQLite schema and app persistence on startup.
+- The app includes code analysis and sandbox logic for secure technical evaluation.
+- The frontend is served from the FastAPI app when built assets are present.
+- Some functionality depends on valid AI credentials and model configuration.
+
+## License
+
+This repository does not currently include a root-level license file. If you plan to reuse or redistribute this project, confirm the license terms with the repository owner before public or commercial use.
