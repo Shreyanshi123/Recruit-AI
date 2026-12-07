@@ -6,15 +6,15 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "https://recruit-ai-wv4v.onrender.com/api/$1"
+      "source": "/api/:path*",
+      "destination": "https://recruit-ai-wv4v.onrender.com/api/:path*"
     },
     {
       "source": "/hire",
       "destination": "/index.html"
     },
     {
-      "source": "/a/(.*)",
+      "source": "/a/:path*",
       "destination": "/index.html"
     }
   ]
